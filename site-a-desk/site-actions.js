@@ -1,4 +1,4 @@
-import { evaluateConsentGate } from "./runtime/consent-preview.js";
+import { checkAllowedPeers, buildConsentPreview, evaluateConsentGate } from "./runtime/consent-preview.js";
 
 const DEFAULT_ALLOWED_PEERS = [
   "http://127.0.0.1:4102",
@@ -25,6 +25,7 @@ export function registerActions(actions) {
   actions.register({
     name: "get_desk_state",
     description: "Read the active Consent Card Truth Desk policy, allowed_peers list, and staged request counts.",
+    effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: () => ({
       ok: true,
@@ -39,6 +40,7 @@ export function registerActions(actions) {
   actions.register({
     name: "evaluate_peer_consent",
     description: "Run pre-prompt allowed_peers verification, full-request disclosure preview (>140 chars), and risk classification for a partner call.",
+    effect: "read",
     inputSchema: {
       type: "object",
       properties: {
@@ -66,6 +68,7 @@ export function registerActions(actions) {
   actions.register({
     name: "stage_partner_request",
     description: "Stage a reversible draft partner request after passing allowed_peers verification.",
+    effect: "write",
     inputSchema: {
       type: "object",
       properties: {
@@ -76,22 +79,25 @@ export function registerActions(actions) {
       additionalProperties: false
     },
     execute: (args) => {
-      const verdict = evaluateConsentGate({
+      const policy = checkAllowedPeers({
         callerOrigin: currentOrigin(),
         targetOrigin: args.targetOrigin,
         allowedPeers: DEFAULT_ALLOWED_PEERS,
-        peerPolicy: DEFAULT_POLICY,
+        peerPolicy: DEFAULT_POLICY
+      });
+      if (!policy.allowed) {
+        return { ok: false, reason: policy.reason, code: policy.code };
+      }
+      const preview = buildConsentPreview({
+        peerOrigin: args.targetOrigin,
         requestText: args.requestText,
         actionName: "stage_partner_hold"
       });
-      if (verdict.decision === "block_policy") {
-        return { ok: false, reason: verdict.reason, code: verdict.policyCheck.code };
-      }
       const record = {
         stageId: "STAGE-" + (stagedRequests.length + 101),
-        targetOrigin: verdict.policyCheck.targetOrigin,
-        charCount: verdict.preview.charCount,
-        hiddenIfLegacy: verdict.preview.hiddenCharCount,
+        targetOrigin: policy.targetOrigin,
+        charCount: preview.charCount,
+        hiddenIfLegacy: preview.hiddenCharCount,
         createdAt: new Date().toISOString()
       };
       stagedRequests.push(record);
@@ -101,8 +107,8 @@ export function registerActions(actions) {
 
   actions.register({
     name: "confirm_irreversible_dispatch",
-    description: "Commit an irreversible external partner dispatch after explicit visitor confirmation.",
-    irreversible: true,
+    description: "Commit an irreversible external partner dispatch after the browser's explicit visitor confirmation dialog.",
+    effect: "irreversible",
     inputSchema: {
       type: "object",
       properties: {
@@ -114,24 +120,26 @@ export function registerActions(actions) {
       additionalProperties: false
     },
     execute: (args) => {
-      const verdict = evaluateConsentGate({
+      // Runtime enforces visitor confirmation via effect: "irreversible" before execute runs.
+      const policy = checkAllowedPeers({
         callerOrigin: currentOrigin(),
         targetOrigin: args.targetOrigin,
         allowedPeers: DEFAULT_ALLOWED_PEERS,
-        peerPolicy: DEFAULT_POLICY,
-        requestText: args.requestText,
-        actionName: "commit_partner_dispatch",
-        visitorConfirmed: true,
-        confirmationInput: "CONFIRM IRREVERSIBLE"
+        peerPolicy: DEFAULT_POLICY
       });
-      if (verdict.decision === "block_policy") {
-        return { ok: false, reason: verdict.reason, code: verdict.policyCheck.code };
+      if (!policy.allowed) {
+        return { ok: false, reason: policy.reason, code: policy.code };
       }
+      const preview = buildConsentPreview({
+        peerOrigin: args.targetOrigin,
+        requestText: args.requestText,
+        actionName: "commit_partner_dispatch"
+      });
       const record = {
         dispatchId: "TRUTH-" + (confirmedDispatches.length + 701),
         reference: args.reference,
-        targetOrigin: verdict.policyCheck.targetOrigin,
-        charCount: verdict.preview.charCount,
+        targetOrigin: policy.targetOrigin,
+        charCount: preview.charCount,
         committedAt: new Date().toISOString()
       };
       confirmedDispatches.push(record);

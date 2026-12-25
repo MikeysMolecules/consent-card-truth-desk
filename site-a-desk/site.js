@@ -1,4 +1,5 @@
 import {
+  MAX_JSON_BYTES,
   evaluateConsentGate,
   normalizeOrigin,
   safeJsonParse
@@ -11,6 +12,8 @@ const DEFAULT_ALLOWED = [
 ];
 
 const DEFAULT_DENY = ["https://blocked-tracker.example"];
+const MAX_PERMALINK_REQUEST_CHARS = 600;
+const LIVE_FETCH_TIMEOUT_MS = 8000;
 
 const SCENARIOS = {
   "hidden-tail": {
@@ -82,16 +85,37 @@ function parsePeerLines(raw) {
     .filter(Boolean);
 }
 
-function buildShareUrl() {
-  const url = new URL(window.location.href);
+// CTD-05: Never silently truncate over-length requests in Copy Link.
+function buildShareUrlResult() {
   const target = document.getElementById("input-target").value.trim();
   const action = document.getElementById("input-action").value.trim();
   const req = document.getElementById("input-request").value;
+  const allowed = document.getElementById("input-allowed").value.trim();
+  if (req.length > MAX_PERMALINK_REQUEST_CHARS) {
+    return {
+      ok: false,
+      url: null,
+      reason: "Request too long to share by link (>" + MAX_PERMALINK_REQUEST_CHARS + " chars); use Copy Image instead."
+    };
+  }
+  const url = new URL(window.location.href);
+  url.search = "";
   url.searchParams.set("scenario", activeScenarioKey);
   url.searchParams.set("target", target);
   url.searchParams.set("action", action);
-  url.searchParams.set("request", req.slice(0, 600));
-  return url.toString();
+  url.searchParams.set("request", req);
+  if (allowed) {
+    url.searchParams.set("allowed", allowed);
+  }
+  const full = url.toString();
+  if (full.length > 2000) {
+    return {
+      ok: false,
+      url: null,
+      reason: "Permalink exceeds safe URL length; use Copy Image instead."
+    };
+  }
+  return { ok: true, url: full, reason: null };
 }
 
 function setToast(msg) {
@@ -102,7 +126,7 @@ function setToast(msg) {
   clearTimeout(setToast._t);
   setToast._t = setTimeout(() => {
     toast.hidden = true;
-  }, 2600);
+  }, 3000);
 }
 
 function renderResultCard() {
@@ -116,7 +140,7 @@ function renderResultCard() {
   const result = evaluateConsentGate({
     callerOrigin: window.location.origin,
     targetOrigin,
-    peerLabel: SCENARIOS[activeScenarioKey]?.peerLabel || "Partner Peer",
+    peerLabel: Object.hasOwn(SCENARIOS, activeScenarioKey) ? SCENARIOS[activeScenarioKey].peerLabel : "Partner Peer",
     allowedPeers,
     peerPolicy: { mode: "closed", deny_origins: DEFAULT_DENY },
     requestText,
@@ -127,23 +151,22 @@ function renderResultCard() {
 
   lastResult = result;
 
-  // Update live input counter
   const counter = document.getElementById("input-counter");
   if (counter) {
     counter.textContent =
       result.preview.charCount + " chars · " + result.preview.byteSize + " bytes" +
       (result.preview.wasSilentlyTruncated
         ? " · " + result.preview.hiddenCharCount + " chars hidden by legacy 140-char cut"
-        : " · fits within 140 chars");
+        : " · fits within 140 chars") +
+      (result.preview.containsBidiControls ? " · direction-control characters escaped" : "");
   }
 
-  // Update permalink display
   const permalinkEl = document.getElementById("permalink-preview");
   if (permalinkEl) {
-    permalinkEl.textContent = buildShareUrl();
+    const share = buildShareUrlResult();
+    permalinkEl.textContent = share.ok ? share.url : share.reason;
   }
 
-  // Verdict badge & headline
   const badge = document.getElementById("verdict-badge");
   const summary = document.getElementById("verdict-summary");
   badge.className = "verdict-badge";
@@ -164,7 +187,6 @@ function renderResultCard() {
   }
   summary.textContent = result.reason;
 
-  // Metrics strip
   const metrics = document.getElementById("card-metrics");
   clearNode(metrics);
   const metricPairs = [
@@ -181,7 +203,6 @@ function renderResultCard() {
     metrics.appendChild(box);
   }
 
-  // Legacy vs Truth side-by-side comparison
   const legacyBox = document.getElementById("legacy-preview-body");
   const truthBox = document.getElementById("truth-preview-body");
   clearNode(legacyBox);
@@ -218,7 +239,8 @@ function renderResultCard() {
       el(
         "p",
         { className: "cmp-note cmp-good" },
-        "Truth Desk fix (#384): renders 100% of the request (" + result.preview.charCount + " chars, " + result.preview.byteSize + " bytes) and highlights any tail past 140 chars."
+        "Truth Desk fix (#384): renders 100% of the request (" + result.preview.charCount + " chars, " + result.preview.byteSize + " bytes) and highlights any tail past 140 chars." +
+        (result.preview.containsBidiControls ? " Warning: direction-control characters escaped visibly." : "")
       )
     );
     const truthPre = el("div", { className: "payload-box" });
@@ -229,7 +251,6 @@ function renderResultCard() {
     truthBox.appendChild(truthPre);
   }
 
-  // Irreversible confirmation gate UI
   const gatePanel = document.getElementById("irreversible-panel");
   const gateStatus = document.getElementById("gate-status");
   if (result.policyCheck.allowed && result.preview.requiresExplicitConfirmation) {
@@ -243,7 +264,6 @@ function renderResultCard() {
     gatePanel.hidden = true;
   }
 
-  // Live peer proof banner
   const liveBox = document.getElementById("live-peer-banner");
   if (livePeerProof) {
     liveBox.hidden = false;
@@ -256,6 +276,57 @@ function renderResultCard() {
 const BLOCKED_METADATA_HOSTS = new Set(["169.254.169.254", "168.63.129.16", "100.100.100.200"]);
 const ALLOWED_PORTS = new Set(["", "80", "443", "4101", "4102"]);
 
+function isPrivateLanHost(hostname) {
+  const h = String(hostname || "").toLowerCase();
+  if (BLOCKED_METADATA_HOSTS.has(h)) return true;
+  if (/^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
+  const m172 = /^172\.(\d+)\./.exec(h);
+  if (m172) {
+    const second = Number(m172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  return false;
+}
+
+function isLoopbackPage() {
+  const h = window.location.hostname;
+  return h === "127.0.0.1" || h === "localhost" || h === "[::1]";
+}
+
+async function readResponseWithByteLimit(resp, maxBytes) {
+  const cl = Number(resp.headers.get("content-length") || "0");
+  if (Number.isFinite(cl) && cl > maxBytes) {
+    throw new Error("Manifest response exceeds maximum allowed size");
+  }
+  if (!resp.body || typeof resp.body.getReader !== "function") {
+    const text = await resp.text();
+    if (new TextEncoder().encode(text).length > maxBytes) {
+      throw new Error("Manifest response exceeds maximum allowed size");
+    }
+    return text;
+  }
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("Manifest response exceeds maximum allowed size");
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder("utf-8").decode(merged);
+}
+
 async function runLivePeerCheck() {
   const target = normalizeOrigin(document.getElementById("input-target").value.trim());
   if (!target) {
@@ -264,7 +335,9 @@ async function runLivePeerCheck() {
     return;
   }
   const parsedTarget = new URL(target);
-  if (BLOCKED_METADATA_HOSTS.has(parsedTarget.hostname) || !ALLOWED_PORTS.has(parsedTarget.port)) {
+  const hostBlocked = BLOCKED_METADATA_HOSTS.has(parsedTarget.hostname) ||
+    (!isLoopbackPage() && isPrivateLanHost(parsedTarget.hostname));
+  if (hostBlocked || !ALLOWED_PORTS.has(parsedTarget.port)) {
     livePeerProof = "BLOCKED: target host or port is not permitted for cross-origin manifest verification.";
     renderResultCard();
     return;
@@ -272,13 +345,18 @@ async function runLivePeerCheck() {
   livePeerProof = "Fetching " + target + "/agent-manifest.json across origins…";
   renderResultCard();
   try {
-    const resp = await fetch(target + "/agent-manifest.json", { mode: "cors", cache: "no-store", redirect: "manual" });
+    const resp = await fetch(target + "/agent-manifest.json", {
+      mode: "cors",
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(LIVE_FETCH_TIMEOUT_MS)
+    });
     if (resp.type === "opaqueredirect" || (resp.status >= 300 && resp.status < 400)) {
       livePeerProof = "INCONCLUSIVE: cross-origin manifest fetch refused redirect from " + target + ".";
     } else if (!resp.ok) {
       livePeerProof = "INCONCLUSIVE: cross-origin fetch returned HTTP " + resp.status + " from " + target + ".";
     } else {
-      const raw = await resp.text();
+      const raw = await readResponseWithByteLimit(resp, MAX_JSON_BYTES);
       const doc = safeJsonParse(raw);
       const netName = doc?.networks?.[0]?.name || "unknown";
       const peerAllowsCaller = Array.isArray(doc?.allowed_peers) &&
@@ -293,6 +371,7 @@ async function runLivePeerCheck() {
   renderResultCard();
 }
 
+// CTD-12: Explicitly annotate snapshot PNG if long text exceeds 10 wrapped lines.
 function drawSnapshotCanvas(result) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
@@ -327,11 +406,10 @@ function drawSnapshotCanvas(result) {
   ctx.font = "500 18px system-ui, sans-serif";
   ctx.fillText("Target: " + (result.preview.peerOrigin || "n/a") + "  |  Risk: " + result.preview.riskTier + "  |  Size: " + result.preview.charCount + " chars (" + result.preview.byteSize + " B)", 72, 174);
 
-  // Draw two panels
   ctx.fillStyle = "#fef2f2";
-  ctx.fillRect(72, 205, 512, 340);
+  ctx.fillRect(72, 205, 512, 352);
   ctx.fillStyle = "#f0fdf4";
-  ctx.fillRect(616, 205, 512, 340);
+  ctx.fillRect(616, 205, 512, 352);
 
   ctx.fillStyle = "#991b1b";
   ctx.font = "700 16px system-ui, sans-serif";
@@ -343,34 +421,46 @@ function drawSnapshotCanvas(result) {
   function wrapLines(text, x, startY, maxWidth, lineHeight, maxLines, color) {
     ctx.fillStyle = color;
     ctx.font = "400 16px ui-monospace, monospace";
-    const words = String(text || "").split(/\s+/);
+    const full = String(text || "");
+    const words = full.split(/\s+/);
     let line = "";
     let y = startY;
     let count = 0;
-    for (const w of words) {
+    let renderedChars = 0;
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
       const test = line ? line + " " + w : w;
       if (ctx.measureText(test).width > maxWidth && line) {
+        if (count + 1 >= maxLines) {
+          const remaining = Math.max(1, full.length - renderedChars);
+          ctx.fillStyle = "#92400e";
+          ctx.font = "700 14px system-ui, sans-serif";
+          ctx.fillText("… " + remaining + " more characters; see full card on the desk", x, y);
+          return;
+        }
         ctx.fillText(line, x, y);
+        renderedChars += line.length + 1;
         y += lineHeight;
         count += 1;
-        if (count >= maxLines) return;
         line = w;
       } else {
         line = test;
       }
     }
-    if (line && count < maxLines) ctx.fillText(line, x, y);
+    if (line && count < maxLines) {
+      ctx.fillText(line, x, y);
+    }
   }
 
   const legacyDisplay = result.preview.wasSilentlyTruncated
     ? result.preview.legacyVisibleText + " [DROPPED " + result.preview.hiddenCharCount + " CHARS]"
     : result.preview.legacyVisibleText;
   wrapLines(legacyDisplay, 92, 272, 472, 24, 10, "#7f1d1d");
-  wrapLines(result.preview.fullText, 636, 272, 472, 24, 10, "#14532d");
+  wrapLines(result.preview.safeDisplayText, 636, 272, 472, 24, 10, "#14532d");
 
   ctx.fillStyle = "#64748b";
   ctx.font = "500 15px system-ui, sans-serif";
-  ctx.fillText("Issues #384 (full disclosure) & #300 (pre-prompt allowed_peers) · Zero silent truncation", 72, 602);
+  ctx.fillText("Issues #384 (full disclosure) & #300 (pre-prompt allowed_peers) · Zero silent truncation", 72, 608);
   return canvas;
 }
 
@@ -401,10 +491,14 @@ async function copyResultImage() {
 }
 
 async function copyPermalink() {
-  const shareUrl = buildShareUrl();
-  window.history.replaceState(null, "", shareUrl);
+  const share = buildShareUrlResult();
+  if (!share.ok) {
+    setToast(share.reason);
+    return;
+  }
+  window.history.replaceState(null, "", share.url);
   try {
-    await navigator.clipboard.writeText(shareUrl);
+    await navigator.clipboard.writeText(share.url);
     setToast("Shareable permalink copied.");
   } catch {
     setToast("Permalink updated in address bar.");
@@ -412,8 +506,9 @@ async function copyPermalink() {
 }
 
 function loadScenario(key) {
-  const sc = SCENARIOS[key] || SCENARIOS["hidden-tail"];
-  activeScenarioKey = key in SCENARIOS ? key : "hidden-tail";
+  const safeKey = Object.hasOwn(SCENARIOS, key) ? key : "hidden-tail";
+  const sc = SCENARIOS[safeKey];
+  activeScenarioKey = safeKey;
   document.getElementById("input-target").value = sc.targetOrigin;
   document.getElementById("input-action").value = sc.actionName;
   document.getElementById("input-allowed").value = sc.allowedPeers;
@@ -437,7 +532,7 @@ function loadScenario(key) {
 function restoreFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const sc = params.get("scenario");
-  if (sc && sc in SCENARIOS) {
+  if (sc && Object.hasOwn(SCENARIOS, sc)) {
     loadScenario(sc);
   } else {
     loadScenario("hidden-tail");
@@ -445,6 +540,7 @@ function restoreFromUrl() {
   if (params.has("target")) document.getElementById("input-target").value = params.get("target");
   if (params.has("action")) document.getElementById("input-action").value = params.get("action");
   if (params.has("request")) document.getElementById("input-request").value = params.get("request");
+  if (params.has("allowed")) document.getElementById("input-allowed").value = params.get("allowed");
   renderResultCard();
 }
 

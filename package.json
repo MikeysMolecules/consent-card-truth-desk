@@ -15,7 +15,7 @@
     "consent-card-truth": "./bin/consent-card-truth.mjs"
   },
   "scripts": {
-    "test": "node --test tests/consentPreview.test.mjs tests/adversarial.test.mjs"
+    "test": "node --test tests/consentPreview.test.mjs tests/adversarial.test.mjs tests/remediation.test.mjs"
   },
   "keywords": [
     "open-agentic-web",

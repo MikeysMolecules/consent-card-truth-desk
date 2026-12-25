@@ -977,7 +977,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       `<div class="ns-consent-title">🔗 Contact <b>${escapeHtml(info.peerLabel)}</b> on your behalf?</div>` +
       `<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>` +
       (info.requestText ? (() => {
-        const full = String(info.requestText);
+        const rawFull = String(info.requestText);
+        const full = rawFull.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, (c) => "\\u" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"));
         const bytes = new TextEncoder().encode(full).length;
         const head = escapeHtml(full.slice(0, 140));
         const tail = full.length > 140 ? '<mark style="background:#fde68a;color:#78350f;padding:0 2px;border-radius:3px">' + escapeHtml(full.slice(140)) + '</mark>' : '';

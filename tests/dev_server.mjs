@@ -15,7 +15,7 @@ const MIME = {
 };
 
 export function createStaticServer(rootDir) {
-  const absRoot = path.resolve(rootDir);
+  const absRoot = fs.realpathSync(path.resolve(rootDir));
   return http.createServer((req, res) => {
     const reqPath = (req.url || "/").split("?")[0];
     let decoded;
@@ -37,7 +37,7 @@ export function createStaticServer(rootDir) {
     if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
       filePath = path.join(filePath, "index.html");
     }
-    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    if (!fs.existsSync(filePath)) {
       res.writeHead(404, {
         "Content-Type": "text/plain",
         "Access-Control-Allow-Origin": "*"
@@ -45,7 +45,28 @@ export function createStaticServer(rootDir) {
       res.end("Not Found");
       return;
     }
-    const ext = path.extname(filePath).toLowerCase();
+    let realTarget;
+    try {
+      realTarget = fs.realpathSync(filePath);
+    } catch {
+      res.writeHead(403, { "Content-Type": "text/plain" });
+      res.end("Forbidden");
+      return;
+    }
+    if (!realTarget.startsWith(absRoot + path.sep) && realTarget !== absRoot) {
+      res.writeHead(403, { "Content-Type": "text/plain" });
+      res.end("Forbidden");
+      return;
+    }
+    if (!fs.statSync(realTarget).isFile()) {
+      res.writeHead(404, {
+        "Content-Type": "text/plain",
+        "Access-Control-Allow-Origin": "*"
+      });
+      res.end("Not Found");
+      return;
+    }
+    const ext = path.extname(realTarget).toLowerCase();
     const headers = {
       "Content-Type": MIME[ext] || "application/octet-stream",
       "Access-Control-Allow-Origin": "*",
@@ -64,7 +85,7 @@ export function createStaticServer(rootDir) {
       res.end();
       return;
     }
-    fs.createReadStream(filePath).pipe(res);
+    fs.createReadStream(realTarget).pipe(res);
   });
 }
 

@@ -56,3 +56,10 @@ npm test
 
 - Project code, UI, tests, and `src/consentPreview.js`: **MIT License** (see `LICENSE`).
 - Reference Open Agentic Web browser runtime in `site-a-desk/runtime/` and `site-b-peer/runtime/`: **Apache-2.0 License** (see `runtime/LICENSE.txt`), patched for issues #384 and #300.
+
+### CLI Exit Codes
+
+- `0`: `allow` (or `--help`)
+- `1`: unreadable or malformed manifest / CLI error
+- `2`: `block_policy` (refused by `allowed_peers` or `deny_origins` before prompting)
+- `3`: `prompt_consent` or `require_explicit_confirmation` (visitor approval still required)

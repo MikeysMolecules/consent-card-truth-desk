@@ -25,6 +25,12 @@ export function runCli(argv = process.argv.slice(2)) {
         "",
         "Audits a cross-site Open Agentic Web partner call against allowed_peers (#300),",
         "full-request disclosure (#384), and irreversible-action confirmation rules.",
+        "",
+        "Exit codes:",
+        "  0  allow (or --help)",
+        "  1  invalid or unreadable manifest / CLI error",
+        "  2  block_policy (refused by allowed_peers or deny_origins before prompting)",
+        "  3  prompt_consent or require_explicit_confirmation (visitor approval still required)",
       ].join("\n"),
     };
   }
@@ -32,8 +38,24 @@ export function runCli(argv = process.argv.slice(2)) {
   let allowedPeers = [];
   let peerPolicy = { mode: "closed", deny_origins: [] };
   if (args.manifest) {
-    const raw = readFileSync(args.manifest, "utf8");
-    const manifest = safeJsonParse(raw);
+    let raw;
+    try {
+      raw = readFileSync(args.manifest, "utf8");
+    } catch {
+      return {
+        exitCode: 1,
+        stdout: JSON.stringify({ error: "Cannot read manifest" }),
+      };
+    }
+    let manifest;
+    try {
+      manifest = safeJsonParse(raw);
+    } catch (err) {
+      return {
+        exitCode: 1,
+        stdout: JSON.stringify({ error: err instanceof Error ? err.message : "Malformed JSON" }),
+      };
+    }
     if (Array.isArray(manifest?.allowed_peers)) {
       allowedPeers = manifest.allowed_peers;
     }
@@ -56,7 +78,10 @@ export function runCli(argv = process.argv.slice(2)) {
     confirmationInput: args.confirm || "",
   });
 
-  const exitCode = result.decision === "block_policy" ? 2 : 0;
+  let exitCode = 3;
+  if (result.decision === "allow") exitCode = 0;
+  else if (result.decision === "block_policy") exitCode = 2;
+
   return {
     exitCode,
     stdout: JSON.stringify(result, null, 2),

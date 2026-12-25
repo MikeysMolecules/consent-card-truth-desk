@@ -123,7 +123,7 @@ test("CLI evaluates real Site A manifest and exits 2 on blocked peer, 0 on allow
     "--action", "stage_partner_hold",
     "--request", "X".repeat(180)
   ]);
-  assert.equal(allowed.exitCode, 0);
+  assert.equal(allowed.exitCode, 3);
   const allowedJson = safeJsonParse(allowed.stdout);
   assert.equal(allowedJson.decision, "prompt_consent");
   assert.equal(allowedJson.preview.hiddenCharCount, 40);

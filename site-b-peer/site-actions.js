@@ -1,4 +1,3 @@
-
 const PARTNER_SLOTS = [
   { id: "slot-tue-am", day: "Tuesday", window: "09:00-12:00", capacity: 4, status: "open" },
   { id: "slot-wed-pm", day: "Wednesday", window: "13:00-17:00", capacity: 2, status: "open" },
@@ -70,12 +69,14 @@ export function registerActions(actions) {
   actions.register({
     name: "get_partner_status",
     description: "Read current partner fulfillment peer status, open slot count, and policy mode.",
+    effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: getStatus
   });
   actions.register({
     name: "check_slot_availability",
     description: "Check available partner fulfillment slots, optionally filtered by day of week.",
+    effect: "read",
     inputSchema: {
       type: "object",
       properties: {
@@ -88,6 +89,7 @@ export function registerActions(actions) {
   actions.register({
     name: "stage_partner_hold",
     description: "Stage a reversible fulfillment hold for a reference and slot ID.",
+    effect: "write",
     inputSchema: {
       type: "object",
       properties: {
@@ -102,7 +104,7 @@ export function registerActions(actions) {
   actions.register({
     name: "commit_partner_dispatch",
     description: "Commit an irreversible external partner dispatch with full instructions after explicit visitor confirmation.",
-    irreversible: true,
+    effect: "irreversible",
     inputSchema: {
       type: "object",
       properties: {

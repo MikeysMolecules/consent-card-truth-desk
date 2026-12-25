@@ -10,16 +10,24 @@ export const MAX_JSON_DEPTH = 64;
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
+// Invisible, zero-width, soft-hyphen, and bidi control characters (CTD-04 / CTD-11).
+const INVISIBLE_RE = /[\u00AD\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+const BIDI_CONTROL_RE = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+// Mixed-script homoglyph detection (Latin mixed with Cyrillic or Greek, CTD-04).
+const HAS_LATIN_RE = /\p{Script=Latin}/u;
+const HAS_CYRILLIC_OR_GREEK_RE = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
+
 // Strictly linear-time keyword patterns (no nested quantifiers, no catastrophic backtracking).
-const IRREVERSIBLE_RE = /\b(?:book|booking|charge|pay|payment|purchase|buy|order|dispatch|transfer|wire|delete|remove|cancel|terminate|revoke|publish|broadcast|submit_final|commit|finalize|send_email|execute_order)\b/i;
+const IRREVERSIBLE_RE = /\b(?:book|booking|charge|pay|payment|purchase|buy|order|dispatch|transfer|wire|delete|remove|cancel|terminate|revoke|publish|broadcast|submit_final|commit|finalize|send_email|execute_order|erase|refund|withdraw|send\s+funds|send\s+money|transfer\s+funds)\b/i;
 const REVERSIBLE_WRITE_RE = /\b(?:draft|stage|hold|fill|update|edit|save|reserve_hold|prefill|queue|prepare|create_draft|propose)\b/i;
 const READ_ONLY_RE = /\b(?:get|read|list|search|lookup|look_up|inspect|check|verify|quote|estimate|status|describe|fetch|view|audit|preview)\b/i;
 
-const VALID_RISK_TIERS = new Set([
-  "read_only",
-  "reversible_write",
-  "irreversible_external",
-]);
+const RISK_ORDER = Object.freeze({
+  read_only: 0,
+  reversible_write: 1,
+  irreversible_external: 2,
+});
 
 function sanitizeValue(value, depth) {
   if (depth > MAX_JSON_DEPTH) {
@@ -84,6 +92,24 @@ export function normalizeOrigin(input) {
     return null;
   }
   return url.origin.toLowerCase();
+}
+
+export function escapeBidiControls(text) {
+  const s = typeof text === "string" ? text : String(text ?? "");
+  return s.replace(BIDI_CONTROL_RE, (ch) => {
+    const hex = ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+    return "\\u" + hex;
+  });
+}
+
+function normalizeForRiskScan(raw) {
+  if (typeof raw !== "string" || !raw) return "";
+  return raw.normalize("NFKC").replace(INVISIBLE_RE, "");
+}
+
+function hasMixedScriptHomoglyph(text) {
+  if (!text) return false;
+  return HAS_LATIN_RE.test(text) && HAS_CYRILLIC_OR_GREEK_RE.test(text);
 }
 
 export function checkAllowedPeers({
@@ -173,27 +199,45 @@ export function checkAllowedPeers({
   };
 }
 
+/**
+ * Deterministic, linear-time action risk classifier (CTD-02, CTD-03, CTD-04).
+ * - Scans FULL request text (no 4096-char blind spot).
+ * - NFKC-normalizes and strips invisible / soft-hyphen / bidi override chars.
+ * - Flags mixed-script homoglyphs (Latin + Cyrillic/Greek) as irreversible_external.
+ * - Treats declaredRisk strictly as a floor (can raise risk, NEVER downgrade).
+ */
 export function classifyActionRisk({
   actionName = "",
   requestText = "",
   declaredRisk = null,
 } = {}) {
-  if (typeof declaredRisk === "string" && VALID_RISK_TIERS.has(declaredRisk)) {
-    return declaredRisk;
-  }
-  const safeAction = typeof actionName === "string" ? actionName.slice(0, 256).replace(/[_-]+/g, " ") : "";
-  const safeText = typeof requestText === "string" ? requestText.slice(0, 4096) : "";
+  const normAction = normalizeForRiskScan(
+    typeof actionName === "string" ? actionName : ""
+  ).replace(/[_-]+/g, " ");
+  const normText = normalizeForRiskScan(
+    typeof requestText === "string" ? requestText : ""
+  );
 
-  if (IRREVERSIBLE_RE.test(safeAction) || IRREVERSIBLE_RE.test(safeText)) {
-    return "irreversible_external";
+  let inferred;
+  if (
+    hasMixedScriptHomoglyph(normAction) ||
+    hasMixedScriptHomoglyph(normText) ||
+    IRREVERSIBLE_RE.test(normAction) ||
+    IRREVERSIBLE_RE.test(normText)
+  ) {
+    inferred = "irreversible_external";
+  } else if (REVERSIBLE_WRITE_RE.test(normAction) || REVERSIBLE_WRITE_RE.test(normText)) {
+    inferred = "reversible_write";
+  } else if (READ_ONLY_RE.test(normAction) || READ_ONLY_RE.test(normText)) {
+    inferred = "read_only";
+  } else {
+    inferred = "reversible_write";
   }
-  if (REVERSIBLE_WRITE_RE.test(safeAction) || REVERSIBLE_WRITE_RE.test(safeText)) {
-    return "reversible_write";
+
+  if (typeof declaredRisk === "string" && Object.hasOwn(RISK_ORDER, declaredRisk)) {
+    return RISK_ORDER[declaredRisk] > RISK_ORDER[inferred] ? declaredRisk : inferred;
   }
-  if (READ_ONLY_RE.test(safeAction) || READ_ONLY_RE.test(safeText)) {
-    return "read_only";
-  }
-  return "reversible_write";
+  return inferred;
 }
 
 export function buildConsentPreview({
@@ -205,17 +249,20 @@ export function buildConsentPreview({
   legacyLimit = LEGACY_CONSENT_LIMIT,
 } = {}) {
   const fullText = typeof requestText === "string" ? requestText : String(requestText ?? "");
+  const containsBidiControls = BIDI_CONTROL_RE.test(fullText);
+  BIDI_CONTROL_RE.lastIndex = 0;
+  const safeDisplayText = escapeBidiControls(fullText);
   const safeLimit =
     Number.isInteger(legacyLimit) && legacyLimit > 0 ? legacyLimit : LEGACY_CONSENT_LIMIT;
   const charCount = fullText.length;
   const byteSize = new TextEncoder().encode(fullText).length;
   const wasSilentlyTruncated = charCount > safeLimit;
-  const legacyVisibleText = wasSilentlyTruncated ? fullText.slice(0, safeLimit) : fullText;
-  const legacyHiddenText = wasSilentlyTruncated ? fullText.slice(safeLimit) : "";
-  const hiddenCharCount = legacyHiddenText.length;
+  const legacyVisibleText = wasSilentlyTruncated ? safeDisplayText.slice(0, safeLimit) : safeDisplayText;
+  const legacyHiddenText = wasSilentlyTruncated ? safeDisplayText.slice(safeLimit) : "";
+  const hiddenCharCount = wasSilentlyTruncated ? fullText.slice(safeLimit).length : 0;
   const riskTier = classifyActionRisk({ actionName, requestText: fullText, declaredRisk });
   const requiresExplicitConfirmation = riskTier === "irreversible_external";
-  const safePeerLabel = typeof peerLabel === "string" && peerLabel.trim() ? peerLabel.trim() : "Partner Peer";
+  const safePeerLabel = typeof peerLabel === "string" && peerLabel.trim() ? escapeBidiControls(peerLabel.trim()) : "Partner Peer";
   const normOrigin = normalizeOrigin(peerOrigin) || String(peerOrigin || "").trim();
   const confirmationPhrase = requiresExplicitConfirmation ? "CONFIRM IRREVERSIBLE" : null;
 
@@ -224,6 +271,8 @@ export function buildConsentPreview({
     peerOrigin: normOrigin,
     actionName: typeof actionName === "string" ? actionName.trim() : "",
     fullText,
+    safeDisplayText,
+    containsBidiControls,
     charCount,
     byteSize,
     legacyLimit: safeLimit,
