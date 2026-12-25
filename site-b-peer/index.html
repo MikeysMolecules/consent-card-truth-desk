@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Partner Fulfillment Peer — Linked Open Agentic Web Origin</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <header class="peer-header">
+      <div class="peer-wrap">
+        <span class="peer-badge">Linked Partner Origin · Open Agentic Web</span>
+        <h1>Partner Fulfillment Peer</h1>
+        <p class="peer-lead">This separate origin publishes a conforming agent manifest, enforces a closed allowlist of calling origins, and requires full-request visitor confirmation before any irreversible external dispatch.</p>
+      </div>
+    </header>
+    <main class="peer-wrap peer-grid">
+      <section class="peer-card" aria-label="Partner policy summary">
+        <h2>Published Origin Policy</h2>
+        <dl class="peer-dl">
+          <div><dt>Active Origin</dt><dd id="peer-origin-value">Loading…</dd></div>
+          <div><dt>Network</dt><dd><code>partner_fulfillment_peer</code></dd></div>
+          <div><dt>Policy Mode</dt><dd><code>closed</code> (allowlist enforced before consent)</dd></div>
+          <div><dt>Manifest</dt><dd><a href="./agent-manifest.json">agent-manifest.json</a></dd></div>
+          <div><dt>Resolved Network</dt><dd><a href="./partner_fulfillment_peer.network.json">partner_fulfillment_peer.network.json</a></dd></div>
+          <div><dt>Action Bridge</dt><dd><code>./bridge/action-bridge.html</code> (frameable for cross-origin calls)</dd></div>
+        </dl>
+      </section>
+      <section class="peer-card" aria-label="Browser Agent Assistant">
+        <h2>Partner Browser Agent</h2>
+        <p id="assistant-status" class="peer-status">Starting browser runtime…</p>
+        <div id="agent-app" class="peer-agent-mount"></div>
+      </section>
+    </main>
+    <script type="module" src="./site.js"></script>
+  </body>
+</html>

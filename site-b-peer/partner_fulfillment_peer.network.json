@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "description": "Partner Fulfillment Peer: checks fulfillment slots, stages reversible holds, and gates irreversible external dispatches behind full-request visitor confirmation.",
+    "sample_queries": [
+      "Which fulfillment slots are open this week?",
+      "Stage a reversible hold for order reference ORD-402 on Tuesday morning.",
+      "Commit an irreversible partner dispatch for reference ORD-402."
+    ]
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 10,
+  "cruse": {
+    "version": 1
+  },
+  "tools": [
+    {
+      "name": "partner_fulfillment_assistant",
+      "function": {
+        "description": "Checks partner fulfillment slots, stages reversible holds, and commits irreversible external dispatches only after explicit visitor confirmation.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The visitor or calling site request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are the assistant on Partner Fulfillment Peer. Use only facts returned by your website_* tools. Never invent slot times, reference IDs, or confirmation codes. For read-only checks call website_get_partner_status or website_check_slot_availability. For reversible holds call website_stage_partner_hold. Only call website_commit_partner_dispatch when the visitor asks to finalize an irreversible external dispatch; the browser requires explicit visitor confirmation before it runs.",
+      "tools": [
+        "website_get_partner_status",
+        "website_check_slot_availability",
+        "website_stage_partner_hold",
+        "website_commit_partner_dispatch"
+      ]
+    },
+    {
+      "name": "website_get_partner_status",
+      "toolbox": "website_get_partner_status"
+    },
+    {
+      "name": "website_check_slot_availability",
+      "toolbox": "website_check_slot_availability"
+    },
+    {
+      "name": "website_stage_partner_hold",
+      "toolbox": "website_stage_partner_hold"
+    },
+    {
+      "name": "website_commit_partner_dispatch",
+      "toolbox": "website_commit_partner_dispatch"
+    }
+  ]
+}

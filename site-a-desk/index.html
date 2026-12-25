@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consent Card Truth Desk — Open Agentic Web Full-Disclosure Consent &amp; Peer Policy Gate</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="hero-top">
+          <span class="eyebrow">Open Agentic Web · Two-Origin Consent &amp; Policy Reference</span>
+          <div class="hero-links">
+            <a href="./agent-manifest.json">agent-manifest.json</a>
+            <a href="./consent_truth_desk.network.json">network.json</a>
+          </div>
+        </div>
+        <h1>Consent Card Truth Desk</h1>
+        <p class="purpose-hook">When a website's browser assistant asks to contact another website on your behalf, this desk reveals the entire request instead of silently cutting it off at 140 characters, blocks disallowed partner sites before asking for your permission, and requires explicit confirmation before any irreversible action.</p>
+      </div>
+    </header>
+
+    <main class="wrap main-stack">
+      <section class="panel" aria-label="Scenario controls">
+        <div class="panel-head">
+          <h2>Interactive Consent Truth Tester</h2>
+          <button type="button" id="btn-live-fetch" class="btn-secondary">Verify Live Origin B Manifest</button>
+        </div>
+
+        <div class="scenario-pills" role="group" aria-label="Preset test scenarios">
+          <button type="button" class="pill pill-active" data-scenario="hidden-tail">1. Hidden Tail (&gt;140 chars)</button>
+          <button type="button" class="pill" data-scenario="blocked-peer">2. Blocked Peer (allowed_peers)</button>
+          <button type="button" class="pill" data-scenario="irreversible-gate">3. Irreversible Action Gate</button>
+          <button type="button" class="pill" data-scenario="live-peer">4. Live Site B Cross-Origin Check</button>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Target Partner Origin</span>
+            <input id="input-target" type="url" autocomplete="off" spellcheck="false" value="http://127.0.0.1:4102">
+          </label>
+          <label class="field">
+            <span>Partner Action Name</span>
+            <input id="input-action" type="text" autocomplete="off" spellcheck="false" value="stage_partner_hold">
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Full Partner Request Payload</span>
+            <textarea id="input-request" rows="4" spellcheck="false"></textarea>
+            <small id="input-counter" class="field-meta">0 chars</small>
+          </label>
+          <label class="field">
+            <span>Caller Manifest <code>allowed_peers</code> (one origin per line)</span>
+            <textarea id="input-allowed" rows="4" spellcheck="false"></textarea>
+            <small class="field-meta">Closed policy mode: unlisted origins fail closed before any prompt.</small>
+          </label>
+        </div>
+      </section>
+
+      <section id="result-card" class="result-card" aria-label="Consent Card Truth Snapshot">
+        <div class="result-card-head">
+          <div class="result-title-group">
+            <span id="verdict-badge" class="verdict-badge badge-info">Evaluating…</span>
+            <p id="verdict-summary" class="verdict-summary">Loading consent gate verdict…</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-copy-image" class="btn-card">Copy Image</button>
+            <button type="button" id="btn-copy-link" class="btn-card">Copy Link</button>
+          </div>
+        </div>
+
+        <div id="card-toast" class="card-toast" role="status" aria-live="polite" hidden></div>
+        <div id="live-peer-banner" class="live-peer-banner" hidden></div>
+
+        <div id="card-metrics" class="metrics-strip"></div>
+
+        <div class="compare-grid">
+          <article class="compare-col compare-legacy">
+            <h3>Legacy 140-Char Card</h3>
+            <div id="legacy-preview-body"></div>
+          </article>
+          <article class="compare-col compare-truth">
+            <h3>Truth Desk Full-Disclosure Card</h3>
+            <div id="truth-preview-body"></div>
+          </article>
+        </div>
+
+        <div id="irreversible-panel" class="irreversible-panel" hidden>
+          <h3>Irreversible External Action Confirmation Gate</h3>
+          <p>This action cannot be undone automatically. Review the complete request above, check the confirmation box, and type <code>CONFIRM IRREVERSIBLE</code> to unlock approval.</p>
+          <div class="gate-controls">
+            <label class="gate-check-label">
+              <input id="gate-checkbox" type="checkbox">
+              <span>I reviewed the complete untruncated request payload.</span>
+            </label>
+            <input id="gate-phrase" type="text" placeholder="Type CONFIRM IRREVERSIBLE" autocomplete="off" spellcheck="false">
+          </div>
+          <p id="gate-status" class="gate-status gate-locked"></p>
+        </div>
+
+        <div class="permalink-row">
+          <span class="permalink-label">Shareable Permalink</span>
+          <code id="permalink-preview" class="permalink-code"></code>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Live Browser Agent Assistant">
+        <div class="panel-head">
+          <h2>Live Conforming Browser Agent Network</h2>
+          <span id="assistant-status" class="status-pill">Starting runtime…</span>
+        </div>
+        <p class="assistant-note">This assistant runs in your browser using the patched Open Agentic Web runtime (full-request consent disclosure and pre-prompt allowlist enforcement) and links to Partner Fulfillment Peer on its separate origin.</p>
+        <div id="agent-app" class="agent-mount"></div>
+      </section>
+    </main>
+
+    <script type="module" src="./site.js"></script>
+  </body>
+</html>

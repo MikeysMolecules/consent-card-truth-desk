@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "consent_truth_desk": {
+      "partner_fulfillment_peer": "http://127.0.0.1:4102/partner_fulfillment_peer"
+    }
+  }
+}

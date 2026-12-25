@@ -1,0 +1,83 @@
+{
+  "brand": "Partner Fulfillment Peer",
+  "networks": [
+    {
+      "name": "partner_fulfillment_peer",
+      "front_man": "partner_fulfillment_assistant",
+      "hocon": "./partner_fulfillment_peer.network.json",
+      "description": "Linked partner origin that checks fulfillment slots, stages reversible holds, and requires explicit visitor confirmation before committing irreversible external dispatches.",
+      "tags": [
+        "agentified-website",
+        "partner-peer",
+        "consent-truth"
+      ],
+      "sample_queries": [
+        "Which fulfillment slots are open this week?",
+        "Stage a reversible hold for order reference ORD-402 on Tuesday morning.",
+        "Commit an irreversible partner dispatch for reference ORD-402 with full delivery instructions."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:4101",
+    "http://localhost:4101",
+    "https://consent-truth-desk.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Accepts and calls only explicitly listed partner origins after pre-prompt allowed_peers verification and full-request visitor consent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "partner_fulfillment_peer",
+    "front_man": "partner_fulfillment_assistant",
+    "available": false,
+    "reason": "Static Open Agentic Web bundle; browser runtime executes locally."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "partner_fulfillment_peer",
+        "front_man": "partner_fulfillment_assistant",
+        "aliases": [
+          "partner_fulfillment_peer",
+          "partner_fulfillment_assistant"
+        ],
+        "url": "partner_fulfillment_peer"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_partner_status",
+      "check_slot_availability",
+      "stage_partner_hold",
+      "commit_partner_dispatch"
+    ]
+  }
+}

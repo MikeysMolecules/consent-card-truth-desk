@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "partner_fulfillment_peer",
+  "front_man": "partner_fulfillment_assistant",
+  "available": false,
+  "reason": "Static Open Agentic Web bundle; browser runtime executes locally."
+}

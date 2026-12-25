@@ -1,0 +1,28 @@
+{
+  "name": "consent-card-truth-desk",
+  "version": "1.0.0",
+  "description": "Two linked Open Agentic Web sites + reusable zero-dependency consent preview and allowed_peers policy gate module.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": {
+    ".": "./src/consentPreview.js",
+    "./cli": "./src/cli.js"
+  },
+  "bin": {
+    "consent-card-truth": "./bin/consent-card-truth.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/consentPreview.test.mjs tests/adversarial.test.mjs"
+  },
+  "keywords": [
+    "open-agentic-web",
+    "consent",
+    "allowed-peers",
+    "agent-manifest",
+    "security",
+    "privacy"
+  ]
+}

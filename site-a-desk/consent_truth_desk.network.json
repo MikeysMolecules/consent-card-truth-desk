@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "description": "Consent Card Truth Desk: audits cross-site partner calls for full-request disclosure, pre-prompt allowed_peers enforcement, and explicit irreversible-action confirmation.",
+    "sample_queries": [
+      "Inspect a 280-character partner request and show what a legacy 140-character consent card would hide.",
+      "Check whether an unlisted peer origin is blocked before prompting the visitor.",
+      "Evaluate an irreversible partner dispatch to Partner Fulfillment Peer."
+    ]
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 10,
+  "cruse": {
+    "version": 1
+  },
+  "link_labels": {
+    "http://127.0.0.1:4102/partner_fulfillment_peer": "Partner Fulfillment Peer"
+  },
+  "tools": [
+    {
+      "name": "consent_truth_assistant",
+      "function": {
+        "description": "Audits cross-site partner requests, reveals hidden characters beyond 140 characters, enforces allowed_peers before prompting, and coordinates with Partner Fulfillment Peer.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The visitor request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are the assistant on Consent Card Truth Desk. Use only facts returned by your website_* tools and linked partner replies. Never invent character counts, origins, or policy decisions. Call website_get_desk_state to inspect active peer policies, website_evaluate_peer_consent to evaluate any peer origin and request payload, website_stage_partner_request for reversible drafts, and website_confirm_irreversible_dispatch only when the visitor explicitly asks to commit an irreversible external dispatch (the browser confirms before running). When calling partner_fulfillment_peer, our patched runtime checks allowed_peers before prompting and displays the full request text without 140-character truncation.",
+      "tools": [
+        "website_get_desk_state",
+        "website_evaluate_peer_consent",
+        "website_stage_partner_request",
+        "website_confirm_irreversible_dispatch",
+        "http://127.0.0.1:4102/partner_fulfillment_peer"
+      ]
+    },
+    {
+      "name": "website_get_desk_state",
+      "toolbox": "website_get_desk_state"
+    },
+    {
+      "name": "website_evaluate_peer_consent",
+      "toolbox": "website_evaluate_peer_consent"
+    },
+    {
+      "name": "website_stage_partner_request",
+      "toolbox": "website_stage_partner_request"
+    },
+    {
+      "name": "website_confirm_irreversible_dispatch",
+      "toolbox": "website_confirm_irreversible_dispatch"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "partner_fulfillment_peer"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

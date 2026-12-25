@@ -1,0 +1,86 @@
+{
+  "brand": "Consent Card Truth Desk",
+  "networks": [
+    {
+      "name": "consent_truth_desk",
+      "front_man": "consent_truth_assistant",
+      "hocon": "./consent_truth_desk.network.json",
+      "description": "Inspects cross-site partner requests before visitor consent, reveals every character past the legacy 140-character cut, enforces allowed_peers before prompting, and gates irreversible external actions.",
+      "tags": [
+        "agentified-website",
+        "consent-truth",
+        "privacy",
+        "security"
+      ],
+      "sample_queries": [
+        "Inspect what a legacy 140-character consent card would hide on a 280-character partner dispatch request.",
+        "Check whether https://unlisted-broker.example is blocked by allowed_peers before showing a consent prompt.",
+        "Evaluate an irreversible partner dispatch to our linked Partner Fulfillment Peer."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:4102",
+    "http://localhost:4102",
+    "https://partner-fulfillment-peer.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [
+      "https://blocked-tracker.example"
+    ],
+    "note": "Checks allowed_peers and deny_origins BEFORE prompting the visitor for consent, and renders the full untruncated request payload."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "consent_truth_desk",
+    "front_man": "consent_truth_assistant",
+    "available": false,
+    "reason": "Static Open Agentic Web bundle; browser runtime executes locally."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "consent_truth_desk",
+        "front_man": "consent_truth_assistant",
+        "aliases": [
+          "consent_truth_desk",
+          "consent_truth_assistant"
+        ],
+        "url": "consent_truth_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_state",
+      "evaluate_peer_consent",
+      "stage_partner_request",
+      "confirm_irreversible_dispatch"
+    ]
+  }
+}
