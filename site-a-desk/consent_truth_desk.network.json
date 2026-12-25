@@ -15,7 +15,7 @@
     "version": 1
   },
   "link_labels": {
-    "http://127.0.0.1:4102/partner_fulfillment_peer": "Partner Fulfillment Peer"
+    "https://partner-fulfillment-peer.pages.dev/partner_fulfillment_peer": "Partner Fulfillment Peer"
   },
   "tools": [
     {
@@ -41,7 +41,7 @@
         "website_evaluate_peer_consent",
         "website_stage_partner_request",
         "website_confirm_irreversible_dispatch",
-        "http://127.0.0.1:4102/partner_fulfillment_peer"
+        "https://partner-fulfillment-peer.pages.dev/partner_fulfillment_peer"
       ]
     },
     {

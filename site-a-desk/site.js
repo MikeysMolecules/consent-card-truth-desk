@@ -5,6 +5,17 @@ import {
   safeJsonParse
 } from "./runtime/consent-preview.js";
 
+// Production Origin B. Local loopback demos keep the local Site B origin so offline tests stay unchanged.
+const PRODUCTION_PEER_ORIGIN = "https://partner-fulfillment-peer.pages.dev";
+const LOOPBACK_PEER_ORIGIN = "http://127.0.0.1:4102";
+function defaultPeerOrigin() {
+  if (typeof window !== "undefined" && window.location) {
+    const h = window.location.hostname;
+    if (h === "127.0.0.1" || h === "localhost" || h === "[::1]") return LOOPBACK_PEER_ORIGIN;
+  }
+  return PRODUCTION_PEER_ORIGIN;
+}
+
 const DEFAULT_ALLOWED = [
   "http://127.0.0.1:4102",
   "http://localhost:4102",
@@ -19,7 +30,7 @@ const SCENARIOS = {
   "hidden-tail": {
     label: "Hidden Tail (>140 chars)",
     peerLabel: "Partner Fulfillment Peer",
-    targetOrigin: "http://127.0.0.1:4102",
+    targetOrigin: defaultPeerOrigin(),
     actionName: "stage_partner_hold",
     allowedPeers: DEFAULT_ALLOWED.join("\n"),
     requestText:
@@ -37,7 +48,7 @@ const SCENARIOS = {
   "irreversible-gate": {
     label: "Irreversible Action Gate",
     peerLabel: "Partner Fulfillment Peer",
-    targetOrigin: "http://127.0.0.1:4102",
+    targetOrigin: defaultPeerOrigin(),
     actionName: "commit_partner_dispatch",
     allowedPeers: DEFAULT_ALLOWED.join("\n"),
     requestText:
@@ -46,7 +57,7 @@ const SCENARIOS = {
   "live-peer": {
     label: "Live Site B Cross-Origin Check",
     peerLabel: "Partner Fulfillment Peer (Live Origin B)",
-    targetOrigin: "http://127.0.0.1:4102",
+    targetOrigin: defaultPeerOrigin(),
     actionName: "check_slot_availability",
     allowedPeers: DEFAULT_ALLOWED.join("\n"),
     requestText:
