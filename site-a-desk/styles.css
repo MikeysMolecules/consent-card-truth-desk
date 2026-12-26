@@ -110,3 +110,10 @@ html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;font-family:system
   .panel,.result-card{padding:14px}
   .metrics-strip{grid-template-columns:1fr}
 }
+
+@media (max-width:720px){
+  .agent-mount .ns-app,.peer-agent-mount .ns-app{display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;max-width:100%!important;min-width:0!important}
+  .agent-mount .ns-header,.peer-agent-mount .ns-header{flex-wrap:wrap!important}
+  .agent-mount .ns-main,.agent-mount .ns-agents,.agent-mount .ns-chat,.peer-agent-mount .ns-main,.peer-agent-mount .ns-agents,.peer-agent-mount .ns-chat{width:100%!important;max-width:100%!important;min-width:0!important}
+  .agent-mount .ns-splitter,.peer-agent-mount .ns-splitter{display:none!important}
+}
