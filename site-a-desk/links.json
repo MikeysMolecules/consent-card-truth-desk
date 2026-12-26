@@ -2,7 +2,7 @@
   "version": 1,
   "networks": {
     "consent_truth_desk": {
-      "partner_fulfillment_peer": "https://partner-fulfillment-peer.pages.dev/partner_fulfillment_peer"
+      "partner_fulfillment_peer": "https://partner-peer.intergalacticunlimited.com/partner_fulfillment_peer"
     }
   }
 }

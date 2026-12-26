@@ -1,5 +1,9 @@
 # Consent Card Truth Desk
 
+Live sites:
+- Origin A (Consent Card Truth Desk): https://consent-truth.intergalacticunlimited.com/
+- Origin B (Partner Fulfillment Peer): https://partner-peer.intergalacticunlimited.com/
+
 When a website's browser assistant asks to contact another website on your behalf, legacy consent cards silently chop off the request after 140 characters and even prompt you to approve partner sites that the site's own security policy is about to refuse. Run Consent Card Truth Desk in your browser—or import its zero-dependency `consentPreview.js` module or CLI in your own Open Agentic Web site or coding agent—to show the entire request payload, enforce `allowed_peers` before prompting, and require explicit confirmation on irreversible actions.
 
 ## What Ships in This Repository

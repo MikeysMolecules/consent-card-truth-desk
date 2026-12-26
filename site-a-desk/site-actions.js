@@ -3,7 +3,7 @@ import { checkAllowedPeers, buildConsentPreview, evaluateConsentGate } from "./r
 const DEFAULT_ALLOWED_PEERS = [
   "http://127.0.0.1:4102",
   "http://localhost:4102",
-  "https://partner-fulfillment-peer.pages.dev"
+  "https://partner-peer.intergalacticunlimited.com"
 ];
 
 const DEFAULT_POLICY = {

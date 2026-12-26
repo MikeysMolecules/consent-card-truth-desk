@@ -26,7 +26,7 @@
   "allowed_peers": [
     "http://127.0.0.1:4101",
     "http://localhost:4101",
-    "https://consent-card-truth-desk.pages.dev"
+    "https://consent-truth.intergalacticunlimited.com"
   ],
   "peer_policy": {
     "mode": "closed",

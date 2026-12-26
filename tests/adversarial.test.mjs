@@ -47,12 +47,12 @@ test("Adversarial: 100-level deep JSON nesting is rejected", () => {
 });
 
 test("Adversarial: wildcard, subdomain spoof, userinfo spoof, and scheme bypass attempts fail closed on allowed_peers", () => {
-  const allowedPeers = ["https://partner-fulfillment-peer.pages.dev", "http://127.0.0.1:4102"];
+  const allowedPeers = ["https://partner-peer.intergalacticunlimited.com", "http://127.0.0.1:4102"];
   const attacks = [
-    "https://*.pages.dev",
-    "https://partner-fulfillment-peer.pages.dev.attacker.example",
-    "https://evil-partner-fulfillment-peer.pages.dev",
-    "https://partner-fulfillment-peer.pages.dev@attacker.example",
+    "https://*.intergalacticunlimited.com",
+    "https://partner-peer.intergalacticunlimited.com.attacker.example",
+    "https://evil-partner-peer.intergalacticunlimited.com",
+    "https://partner-peer.intergalacticunlimited.com@attacker.example",
     "http://user:pass@127.0.0.1:4102",
     "http://127.0.0.1:41020",
     "javascript:alert(1)",

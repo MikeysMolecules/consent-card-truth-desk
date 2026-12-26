@@ -27,7 +27,7 @@
   "allowed_peers": [
     "http://127.0.0.1:4102",
     "http://localhost:4102",
-    "https://partner-fulfillment-peer.pages.dev"
+    "https://partner-peer.intergalacticunlimited.com"
   ],
   "peer_policy": {
     "mode": "closed",

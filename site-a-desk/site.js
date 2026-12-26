@@ -6,7 +6,7 @@ import {
 } from "./runtime/consent-preview.js";
 
 // Production Origin B. Local loopback demos keep the local Site B origin so offline tests stay unchanged.
-const PRODUCTION_PEER_ORIGIN = "https://partner-fulfillment-peer.pages.dev";
+const PRODUCTION_PEER_ORIGIN = "https://partner-peer.intergalacticunlimited.com";
 const LOOPBACK_PEER_ORIGIN = "http://127.0.0.1:4102";
 function defaultPeerOrigin() {
   if (typeof window !== "undefined" && window.location) {
@@ -19,7 +19,7 @@ function defaultPeerOrigin() {
 const DEFAULT_ALLOWED = [
   "http://127.0.0.1:4102",
   "http://localhost:4102",
-  "https://partner-fulfillment-peer.pages.dev"
+  "https://partner-peer.intergalacticunlimited.com"
 ];
 
 const DEFAULT_DENY = ["https://blocked-tracker.example"];
