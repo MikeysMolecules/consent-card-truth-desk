@@ -60,10 +60,22 @@ const SCENARIOS = {
     targetOrigin: defaultPeerOrigin(),
     actionName: "check_slot_availability",
     allowedPeers: DEFAULT_ALLOWED.join("\n"),
-    requestText:
-      "Fetch Partner Fulfillment Peer live agent-manifest.json across origins, confirm closed allowed_peers allowlist compatibility, and display all 226 characters of this cross-origin request without silently cutting off the final audit trail."
+    requestText: withOwnCharCount(
+      "Fetch Partner Fulfillment Peer live agent-manifest.json across origins, confirm closed allowed_peers allowlist compatibility, and display all {count} characters of this cross-origin request without silently cutting off the final audit trail."
+    )
   }
 };
+
+// Fill {count} with the character length of the finished text, so the sample never states a stale count.
+function withOwnCharCount(template) {
+  let count = template.replace("{count}", "").length;
+  for (let i = 0; i < 5; i++) {
+    const next = template.replace("{count}", String(count)).length;
+    if (next === count) break;
+    count = next;
+  }
+  return template.replace("{count}", String(count));
+}
 
 let activeScenarioKey = "hidden-tail";
 let lastResult = null;
